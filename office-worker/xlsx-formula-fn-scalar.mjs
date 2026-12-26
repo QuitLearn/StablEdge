@@ -40,7 +40,8 @@ function roundTo(value, digits, mode) {
   const scaled = value * factor;
   if (mode === "up") return (scaled >= 0 ? Math.ceil(scaled) : Math.floor(scaled)) / factor;
   if (mode === "down") return Math.trunc(scaled) / factor;
-  return Math.round(scaled) / factor;
+  // Excel 的 ROUND 在中点向远离零的方向舍入，Math.round 则向正无穷舍入。
+  return (Math.sign(scaled) * Math.round(Math.abs(scaled))) / factor;
 }
 
 /** 一元数值函数的通用包装：广播 + 错误传播。 */
