@@ -29,24 +29,15 @@ export function historyCharBudget(contextWindow?: number): number {
 }
 
 export function estimateHistoryChars(entries: HistoryEntry[]): number {
-  let total = 0;
-  for (const e of entries) {
-    total += (e.content ?? "").length;
-    if (e.image_attachments) {
-      total += JSON.stringify(e.image_attachments).length;
-    }
-    if (e.tool_calls) {
-      for (const tc of e.tool_calls) {
-        total += historyToolCallChars(tc);
-      }
-    }
-  }
-  return total;
+  return entries.reduce((sum, entry) => sum + entryChars(entry), 0);
 }
 
 function entryChars(entry: HistoryEntry): number {
+  // 与 sidecar 的 replayed_tool_text 一致，工具结果优先按模型看到的正文计长。
+  // 旧记录缺少截断版时保守按原文估算。
+  const content = entry.type === "tool" ? entry.model_content || entry.content : entry.content;
   return (
-    (entry.content ?? "").length +
+    (content ?? "").length +
     (entry.image_attachments ? JSON.stringify(entry.image_attachments).length : 0) +
     (entry.tool_calls ? entry.tool_calls.reduce((sum, tc) => sum + historyToolCallChars(tc), 0) : 0)
   );
@@ -139,7 +130,7 @@ export function trimHistoryToBudgetDetailed(
   let accumulated = 0;
   for (let i = turns.length - 1; i >= 0; i--) {
     const turn = turns[i];
-    const chars = turn.entries.reduce((sum, entry) => sum + entryChars(entry), 0);
+    const chars = estimateHistoryChars(turn.entries);
     if (accumulated + chars > maxChars) {
       break;
     }
