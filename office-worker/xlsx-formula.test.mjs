@@ -82,6 +82,16 @@ describe("evaluateSheetFormula", () => {
     expect(evalOn("DAY(DATE(2025,3,4))", [data])).toBe("4");
   });
 
+  it.each([
+    ["ROUND(-1.475,2)", "-1.48"],
+    ["ROUND(-2.5,0)", "-3"],
+    ["ROUND(-15,-1)", "-20"],
+    ["ROUND(2.5,0)", "3"],
+    ["ROUND(-2.49,0)", "-2"],
+  ])("%s rounds to the nearest value, breaking ties away from zero", (formula, expected) => {
+    expect(evalOn(formula, [data])).toBe(expected);
+  });
+
   it("supports math and text helpers", () => {
     expect(evalOn("ROUND(2.678,1)", [data])).toBe("2.7");
     expect(evalOn("ROUNDDOWN(2.678,1)", [data])).toBe("2.6");
